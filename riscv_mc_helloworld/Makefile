@@ -51,9 +51,14 @@ LINK_FLAGS := $(COMMON_FLAGS) -T src/linker.ld -nostartfiles \
 	-Xlinker --gc-sections -Wl,-Map,$(BUILD_DIR)/$(APP_NAME).map \
 	--specs=picolibc.specs -DPICOLIBC_INTEGER_PRINTF_SCANF
 
-.PHONY: all clean
+.PHONY: all clean FORCE
 
 all: $(ELF) $(BIN) $(MEM)
+
+# Recompile main.c on every build so __DATE__ and __TIME__ stay current.
+$(BUILD_DIR)/main.o: FORCE
+
+FORCE:
 
 $(BUILD_DIR)/%.o: src/%.c Makefile
 	$(MKDIR) -p "$(@D)"

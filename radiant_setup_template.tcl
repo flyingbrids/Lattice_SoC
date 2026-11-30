@@ -64,6 +64,14 @@ foreach source_file $source_files {
 }
 
 prj_save
+
+set build_ts_hex [clock format [clock seconds] -format "%m%d"] ;# 16-bit BCD MMDD (use "%H%M" for HHMM or "%d%H" for DDHH)
+set ts_file [file join $project_root my_soc build_timestamp.vh]
+set ts_channel [open $ts_file w]
+puts $ts_channel "`define BUILD_TIMESTAMP 16'h$build_ts_hex"
+close $ts_channel
+puts "Generated build timestamp header ($build_ts_hex): $ts_file"
+
 puts "Running synthesis, map, place-and-route, and bitstream generation..."
 prj_run_bitstream -forceAll
 

@@ -190,6 +190,7 @@ int main(void) {
 	bsp_init();
 
 	printf("Started!\nHello RISC-V world!\n");
+	printf("FW built: %s %s\n", __DATE__, __TIME__);
 
 	rw_check_status = apb2fabric_check_rw_registers(&failed_rw_reg);
 	if (rw_check_status == APB2FABRIC_RW_CHECK_OK)
@@ -200,7 +201,10 @@ int main(void) {
 
 	apb_status = apb2fabric_reg_read(APB2FABRIC_REG_VERSION, &fpga_version);
 	if (apb_status == APB2FABRIC_STATUS_OK)
-		printf("FPGA register version: 0x%04X\n", fpga_version);
+		printf("FPGA version timestamp: 0x%04X (%02X-%02X)\n",
+				fpga_version,
+				(unsigned)((fpga_version >> 8) & 0xFFU),
+				(unsigned)(fpga_version & 0xFFU));
 	else
 		printf("FPGA version read failed (status %u)\n", (unsigned)apb_status);
 

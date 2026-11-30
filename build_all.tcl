@@ -22,6 +22,64 @@ proc run_tool {description executable script} {
     }
 }
 
+proc write_xcf_file {xcf_path bitstream_path} {
+    set bit_norm [file normalize $bitstream_path]
+    set bit_time [clock format [file mtime $bit_norm] -format "%m/%d/%y %H:%M:%S"]
+
+    set ch [open $xcf_path w]
+    puts $ch "<?xml version='1.0' encoding='utf-8' ?>"
+    puts $ch "<!DOCTYPE\t\tispXCF\tSYSTEM\t\"IspXCF.dtd\" >"
+    puts $ch "<ispXCF version=\"R2025.2\">"
+    puts $ch "\t<Comment></Comment>"
+    puts $ch "\t<Chain>"
+    puts $ch "\t\t<Comm>JTAG</Comm>"
+    puts $ch "\t\t<Device>"
+    puts $ch "\t\t\t<SelectedProg value=\"TRUE\"/>"
+    puts $ch "\t\t\t<Pos>1</Pos>"
+    puts $ch "\t\t\t<Vendor>Lattice</Vendor>"
+    puts $ch "\t\t\t<Family>LIFCL</Family>"
+    puts $ch "\t\t\t<Name>LIFCL-17</Name>"
+    puts $ch "\t\t\t<IDCode>0x010f0043</IDCode>"
+    puts $ch "\t\t\t<Package>All</Package>"
+    puts $ch "\t\t\t<PON>LIFCL-17</PON>"
+    puts $ch "\t\t\t<Bypass>"
+    puts $ch "\t\t\t\t<InstrLen>8</InstrLen>"
+    puts $ch "\t\t\t\t<InstrVal>11111111</InstrVal>"
+    puts $ch "\t\t\t\t<BScanLen>1</BScanLen>"
+    puts $ch "\t\t\t\t<BScanVal>0</BScanVal>"
+    puts $ch "\t\t\t</Bypass>"
+    puts $ch "\t\t\t<File>$bit_norm</File>"
+    puts $ch "\t\t\t<FileTime>$bit_time</FileTime>"
+    puts $ch "\t\t\t<MemoryType>Static Random Access Memory (SRAM)</MemoryType>"
+    puts $ch "\t\t\t<Operation>Fast Configuration</Operation>"
+    puts $ch "\t\t\t<Option>"
+    puts $ch "\t\t\t\t<SVFVendor>JTAG STANDARD</SVFVendor>"
+    puts $ch "\t\t\t\t<IOState>HighZ</IOState>"
+    puts $ch "\t\t\t\t<PreloadLength>362</PreloadLength>"
+    puts $ch "\t\t\t\t<IOVectorData>0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF</IOVectorData>"
+    puts $ch "\t\t\t\t<SVFProcessor>SVF Processor</SVFProcessor>"
+    puts $ch "\t\t\t\t<Usercode>0x00000000</Usercode>"
+    puts $ch "\t\t\t\t<AccessMode>Direct Programming</AccessMode>"
+    puts $ch "\t\t\t</Option>"
+    puts $ch "\t\t</Device>"
+    puts $ch "\t</Chain>"
+    puts $ch "\t<ProjectOptions>"
+    puts $ch "\t\t<Program>SEQUENTIAL</Program>"
+    puts $ch "\t\t<Process>ENTIRED CHAIN</Process>"
+    puts $ch "\t\t<OperationOverride>No Override</OperationOverride>"
+    puts $ch "\t\t<StartTAP>TLR</StartTAP>"
+    puts $ch "\t\t<EndTAP>TLR</EndTAP>"
+    puts $ch "\t\t<VerifyUsercode value=\"FALSE\"/>"
+    puts $ch "\t\t<TCKDelay>3</TCKDelay>"
+    puts $ch "\t</ProjectOptions>"
+    puts $ch "\t<CableOptions>"
+    puts $ch "\t\t<CableName>USB2</CableName>"
+    puts $ch "\t\t<PortAdd>FTUSB-0</PortAdd>"
+    puts $ch "\t</CableOptions>"
+    puts $ch "</ispXCF>"
+    close $ch
+}
+
 set propel_home [get_install_root PROPEL_HOME "C:/lscc/propel/2025.1"]
 set radiant_home [get_install_root RADIANT_HOME "C:/lscc/radiant/2025.2"]
 set sdk_root [file join $propel_home sdk]
@@ -78,8 +136,7 @@ puts "\nBuild completed successfully: $bitstream"
 set xcf_file ""
 foreach xcf_candidate [list \
     [file join $project_root source impl_1.xcf] \
-    [file join $project_root impl_1 impl_1.xcf] \
-    [file join $project_root impl_1 my_soc_impl_1.xcf]] {
+    [file join $project_root impl_1 impl_1.xcf]] {
     if {[file isfile $xcf_candidate]} {
         set xcf_file $xcf_candidate
         break
@@ -87,9 +144,12 @@ foreach xcf_candidate [list \
 }
 
 if {$xcf_file eq ""} {
-    puts "\n=== FPGA programming skipped ==="
-    puts "No .xcf programming file found (expected [file join $project_root source impl_1.xcf])."
-} elseif {![file isfile $pgr_executable]} {
+    set xcf_file [file join $project_root impl_1 my_soc_impl_1.xcf]
+    write_xcf_file $xcf_file $bitstream
+    puts "\nGenerated XCF programming file: $xcf_file"
+}
+
+if {![file isfile $pgr_executable]} {
     puts "\n=== FPGA programming skipped ==="
     puts "Radiant Programmer executable not found: $pgr_executable"
 } else {

@@ -1,4 +1,5 @@
 `timescale 1 ps / 1 ps
+`include "my_soc/build_timestamp.vh"
 
 module my_soc_Top (
      output wire ledn
@@ -258,7 +259,7 @@ module my_soc_Top (
         .pready_o(reg_apb_pready),
         .pslverr_o(reg_apb_pslverr),
 
-        .version_i(16'h0001),
+        .version_i(`BUILD_TIMESTAMP),
         .serial_i(16'h0000),
         .type_i(16'h0000),
         .roi_i(16'h0000),
