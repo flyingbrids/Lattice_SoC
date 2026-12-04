@@ -47,7 +47,14 @@
 #include "spi.h"
 #include <riscv_errors.h>
 #include "platform_init.h"
+#include "flash_menu.h"
 #include "device_info.h"
+
+#ifdef TERM_UART_INST_BASE_ADDR
+#include "uart.h"
+struct uart_instance term_uart_core_uart;
+static int term_uart_putc_timeout(char c);
+#endif
 
 static const uint8_t spi_tx_data[] = {0x81, 0x82, 0x83};
 
@@ -56,8 +63,6 @@ static const uint8_t spi_tx_data[] = {0x81, 0x82, 0x83};
 #endif
 
 #ifdef TERM_UART_INST_BASE_ADDR
-#include "uart.h"
-
 #ifndef _UART_NO_INTERRUPTS_
 #include "pic.h"
 #endif
@@ -71,9 +76,7 @@ struct gpio_instance led_gpio_inst;
 #define LED_COUNT 8
 #endif
 
-#if (defined TERM_UART_INST_BASE_ADDR)
-struct uart_instance term_uart_core_uart;
-#elif (defined TERM_LOCAL_UART_INST_BASE_ADDR)
+#if !defined TERM_UART_INST_BASE_ADDR && defined TERM_LOCAL_UART_INST_BASE_ADDR
 struct local_uart_instance term_local_uart_core;
 #endif
 
@@ -115,7 +118,14 @@ static int lscc_uart_putc(char c, FILE *file)
 
 static int lscc_uart_getc(FILE *file)
 {
-	(void) file;
+#if defined TERM_UART_INST_BASE_ADDR
+	unsigned char byte;
+	(void)file;
+	if (uart_getc(&term_uart_core_uart, &byte) == 0U)
+		return (int)byte;
+#else
+	(void)file;
+#endif
 	return EOF;
 }
 
@@ -142,6 +152,7 @@ static int bsp_init(void)
 	//initialize UART
 	uart_init(&term_uart_core_uart, TERM_UART_INST_BASE_ADDR, TERM_UART_INST_SYS_CLK * 1000000, TERM_UART_INST_BAUD_RATE, 1, 8);
 	term_uart_core_uart.blockingTx = 0;
+	term_uart_core_uart.blockingRx = 0;
 #elif (defined TERM_LOCAL_UART_INST_BASE_ADDR)
     local_uart_init(&term_local_uart_core, TERM_LOCAL_UART_INST_BASE_ADDR, TERM_LOCAL_UART_INST_SYS_CLK * 1000000, TERM_LOCAL_UART_INST_BAUD_RATE, 1, 8);
 #endif
@@ -222,6 +233,9 @@ int main(void) {
 	}
 
 	while (true) {
+#if defined TERM_UART_INST_BASE_ADDR
+		flash_menu(&term_uart_core_uart);
+#else
 #ifdef LED_GPIO_INST_BASE_ADDR
 		gpio_output_write(&led_gpio_inst, LED_GPIO_INDEX,
 				led_state ? (1U << LED_GPIO_INDEX) : 0U);
@@ -240,6 +254,7 @@ int main(void) {
 		} else {
 			delay(200);
 		}
+#endif
 	}
 
 	return 0;

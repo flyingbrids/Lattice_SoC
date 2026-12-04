@@ -28,8 +28,9 @@ spi_status_t spi_transfer_to_slave(spi_slave_t slave, const uint8_t *tx_data,
 		uint8_t *rx_data, uint16_t byte_count);
 
 /*
- * Sends the same payload to ADC, DAC, then flash, stopping on the first error.
- * failed_slave is SPI_SLAVE_COUNT on success or invalid arguments.
+ * Sends the same payload to ADC and DAC, and reads the flash ID from flash,
+ * stopping on the first error. failed_slave is SPI_SLAVE_COUNT on success or
+ * invalid arguments.
  */
 spi_status_t spi_transfer_round_robin(const uint8_t *tx_data,
 		uint16_t byte_count, spi_slave_t *failed_slave);

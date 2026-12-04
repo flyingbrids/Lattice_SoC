@@ -3,7 +3,8 @@
 #include <stddef.h>
 #include "sys_platform.h"
 
-static const uint16_t rw_register_indices[] = {
+const uint16_t apb2fabric_rw_register_indices[
+		APB2FABRIC_RW_REGISTER_COUNT] = {
 	APB2FABRIC_REG_LLD,
 	APB2FABRIC_REG_ULD,
 	APB2FABRIC_REG_THRESHOLD,
@@ -45,10 +46,9 @@ static uintptr_t register_address(uint16_t reg_index)
 apb2fabric_rw_check_status_t apb2fabric_check_rw_registers(
 		uint16_t *failed_reg_index)
 {
-	for (size_t i = 0; i < sizeof(rw_register_indices) /
-			sizeof(rw_register_indices[0]); ++i)
+	for (size_t i = 0; i < APB2FABRIC_RW_REGISTER_COUNT; ++i)
 	{
-		uint16_t reg_index = rw_register_indices[i];
+		uint16_t reg_index = apb2fabric_rw_register_indices[i];
 		uint16_t original;
 		uint16_t expected;
 		uint16_t actual;
