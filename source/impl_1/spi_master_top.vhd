@@ -299,7 +299,7 @@ begin
     F_CSn      <= cs_n_sig(2);
 
     -- Clock Multiplexing: Route sclk_sig to Flash (F_sclk) when Flash CS is low, else to ADC/DAC sclk
-    F_sclk     <= sclk_sig when (cs_n_sig(2) = '0') else '0';
+    F_sclk     <= sclk_sig;--when (cs_n_sig(2) = '0') else '0';
     adc_sclk_o <= sclk_sig;
 
     -- MOSI / MISO / Flash Data Multiplexing

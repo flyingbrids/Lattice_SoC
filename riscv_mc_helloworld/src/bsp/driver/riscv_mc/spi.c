@@ -1,7 +1,9 @@
 #include "spi.h"
 
 #include <stddef.h>
+#include <stdio.h>
 #include "apb2fabric.h"
+#include "spi_flash.h"
 
 #define SPI_MAX_TRANSFER_BYTES APB2FABRIC_SPI_BRAM_BYTES
 #define SPI_BUSY_POLL_LIMIT 1000000U
@@ -61,16 +63,12 @@ spi_status_t spi_transfer_to_slave(spi_slave_t slave, const uint8_t *tx_data,
 			APB2FABRIC_STATUS_OK)
 		return SPI_STATUS_APB_ERROR;
 
-	result = wait_for_busy_state(1U);
-	if (result != SPI_STATUS_OK)
-		return result;
-
 	result = wait_for_busy_state(0U);
 	if (result != SPI_STATUS_OK)
 		return result;
 
 	if (rx_data != NULL) {
-		for (uint16_t i = 0; i < SPI_MAX_TRANSFER_BYTES; ++i) {
+		for (uint16_t i = 0; i < byte_count; ++i) {
 			if (apb2fabric_spi_bram_read_byte(i, &rx_data[i]) !=
 					APB2FABRIC_STATUS_OK)
 				return SPI_STATUS_APB_ERROR;
@@ -100,10 +98,16 @@ spi_status_t spi_transfer_round_robin(const uint8_t *tx_data,
 	for (uint32_t i = 0; i < (uint32_t)SPI_SLAVE_COUNT; ++i) {
 		if (failed_slave != NULL)
 			*failed_slave = slaves[i];
-		spi_status_t result = spi_transfer_to_slave(slaves[i], tx_data,
-				rx_data, byte_count);
-		if (result != SPI_STATUS_OK) {
-			return result;
+		if (slaves[i] == SPI_SLAVE_FLASH) {
+			uint8_t flash_id = read_flash_ID();
+			printf("SPI flash ID: 0x%02X\n", flash_id);
+			if (flash_id == 0U)
+				return SPI_STATUS_TRANSFER_TIMEOUT;
+		} else {
+			spi_status_t result = spi_transfer_to_slave(slaves[i], tx_data,
+					rx_data, byte_count);
+			if (result != SPI_STATUS_OK)
+				return result;
 		}
 	}
 

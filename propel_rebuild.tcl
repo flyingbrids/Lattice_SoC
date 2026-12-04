@@ -66,7 +66,7 @@ sbp_config_ip -vlnv {latticesemi.com:ip:uart0:1.4.0}  -meta_vlnv {latticesemi.co
 sbp_config_ip -vlnv {latticesemi.com:module:ahbl0:1.4.0}  -meta_vlnv {latticesemi.com:module:ahb_lite_interconnect:1.4.0} -cfg_value {TOTAL_MASTER_CNT: 1,  TOTAL_SLAVE_CNT: 2}
 sbp_config_ip -vlnv {latticesemi.com:module:ahbl2apb0:1.2.0}  -meta_vlnv {latticesemi.com:module:ahb_lite_to_apb_bridge:1.2.0} -cfg_value {APB_CLK_EN: true}
 sbp_config_ip -vlnv {latticesemi.com:module:apb0:1.3.0}  -meta_vlnv {latticesemi.com:module:apb_interconnect:1.3.0} -cfg_value {TOTAL_MASTER_CNT: 1,  TOTAL_SLAVE_CNT: 3}
-sbp_config_ip -vlnv {latticesemi.com:module:pll0:1.9.1}  -meta_vlnv {latticesemi.com:module:pll:1.9.1} -cfg_value {gui_refclk_freq: 18.0,  gui_fbk_mode: INTCLKOP,  gui_clk_op_freq: 54.0,  gui_clk_os_en: true,  gui_clk_os_freq: 18.0,  gui_en_pll_reset: false,  gui_pll_lock_sticky: true}
+sbp_config_ip -vlnv {latticesemi.com:module:pll0:1.9.1}  -meta_vlnv {latticesemi.com:module:pll:1.9.1} -cfg_value {gui_refclk_freq: 18.0,  gui_fbk_mode: INTCLKOP,  gui_clk_op_freq: 54.0,  gui_clk_os_en: true,  gui_clk_os_freq: 18.0,  gui_en_refclk_pin: true,  gui_refclk_io_type: LVCMOS18H,  gui_en_pll_reset: false,  gui_pll_lock_sticky: true}
 sbp_config_ip -vlnv {rapiscan:ip:APB2Fabric:1.0.3} -meta_loc $custom_ip_dir -cfg_value {}
 
 

@@ -13,16 +13,10 @@ module my_soc_Top (
     ,output wire F_CSn
     ,output wire F_MOSI
     ,input  wire F_MISO
+    ,input  wire uart_rx
+    ,output wire uart_tx
+    ,output wire uart_tx_dup
 );
-
-    //----------------------------------------------------------
-    // Reset generation
-    //----------------------------------------------------------
-    reg [7:0] rstn = 8'h00;
-
-    always @(posedge osc_clk) begin
-        rstn <= {rstn[6:0],1'b1};
-    end
 
     //----------------------------------------------------------
     // GPIO connection
@@ -52,6 +46,15 @@ module my_soc_Top (
     wire        spi_clk = spi_clk_div[0];
 
     assign apb_reset = ~apb_resetn;
+
+    //----------------------------------------------------------
+    // Reset generation
+    //----------------------------------------------------------
+    reg [7:0] rstn = 8'h00;
+
+    always @(posedge apb_clk) begin
+        rstn <= {rstn[6:0],1'b1};
+    end
 
     always @(posedge apb_clk or negedge apb_resetn) begin
         if (!apb_resetn)
@@ -153,12 +156,14 @@ module my_soc_Top (
     assign adc1_result    = 16'h0000;
 
     //----------------------------------------------------------
-    // Internal UART loopback (temporary)
+    // UART connection
     //----------------------------------------------------------
     wire uart_rxd_00_i;
     wire uart_txd_00_o;
 
-    assign uart_rxd_00_i = 1'b1;
+    assign uart_rxd_00_i = uart_rx;
+    assign uart_tx = uart_txd_00_o;
+    assign uart_tx_dup = uart_txd_00_o;
 
     //----------------------------------------------------------
     // SoC Instance

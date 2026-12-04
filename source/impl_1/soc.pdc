@@ -7,15 +7,14 @@ ldc_set_port -iobuf {IO_TYPE=LVCMOS18H} [get_ports adc_sen_o]
 ldc_set_port -iobuf {IO_TYPE=LVCMOS18H} [get_ports dac_sen_o]
 ldc_set_port -iobuf {IO_TYPE=LVCMOS18H} [get_ports miso]
 ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports ledn]
-ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports f_mosi]
-ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports f_miso]
-ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports f_sck]
-ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports f_csn]
+ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports uart_tx]
+ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports uart_tx_dup]
+ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports uart_rx]
 ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports hv_drive]
-ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports flash_cs_n]
-ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports flash_mosi]
-ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports flash_miso]
-ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports flash_clk]
+ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports F_CSn]
+ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports F_MOSI]
+ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports F_MISO]
+ldc_set_port -iobuf {IO_TYPE=LVCMOS33} [get_ports F_sclk]
 
 
 ldc_set_location -site {J11} [get_ports osc_clk]
@@ -28,13 +27,45 @@ ldc_set_location -site {J10} [get_ports adc_sclk_o]
 ldc_set_location -site {E3} [get_ports ledn]
 
 ldc_set_location -site {E4} [get_ports hv_drive]
-ldc_set_location -site {E2} [get_ports f_miso]
-ldc_set_location -site {D1} [get_ports f_mosi]
-ldc_set_location -site {F2} [get_ports f_sck]
-ldc_set_location -site {F1} [get_ports f_csn]
+ldc_set_location -site {D1} [get_ports uart_tx]
+ldc_set_location -site {E2} [get_ports uart_tx_dup]
+ldc_set_location -site {F2} [get_ports uart_rx]
 
-ldc_set_location -site {E6} [get_ports flash_cs_n]
-ldc_set_location -site {D6} [get_ports flash_mosi]
-ldc_set_location -site {E5} [get_ports flash_miso]
-ldc_set_location -site {E7} [get_ports flash_clk]
+ldc_set_location -site {E6} [get_ports F_CSn]
+ldc_set_location -site {D6} [get_ports F_MOSI]
+ldc_set_location -site {E5} [get_ports F_MISO]
+ldc_set_location -site {E7} [get_ports F_sclk]
+
+# ------------------------------------------------------------------------------
+# Post-synthesis timing constraints
+# ------------------------------------------------------------------------------
+# Derived 9 MHz SPI engine clock (apb_clk 18 MHz / 2)
+create_generated_clock -name {spi_clk} -source [get_pins {my_soc_inst/pll0_inst/lscc_pll_inst/gen_no_refclk_mon.u_PLL.PLL_inst/CLKOS}] -divide_by 2 [get_pins {spi_clk_div_reg[0].ff_inst/Q}]
+
+# Clock uncertainty (Nexus PLL phase/period jitter at 18 MHz PFD = 650 ps p-p)
+set_clock_uncertainty -setup 0.65 [get_clocks {my_soc_inst/pll0_inst_clkop_o_net}]
+set_clock_uncertainty -setup 0.65 [get_clocks {apb_clk}]
+set_clock_uncertainty -setup 0.65 [get_clocks {spi_clk}]
+set_clock_uncertainty -setup 0.65 -from [get_clocks {my_soc_inst/pll0_inst_clkop_o_net}] -to [get_clocks {apb_clk}]
+set_clock_uncertainty -hold 0.15 -from [get_clocks {my_soc_inst/pll0_inst_clkop_o_net}] -to [get_clocks {apb_clk}]
+set_clock_uncertainty -setup 0.65 -from [get_clocks {apb_clk}] -to [get_clocks {my_soc_inst/pll0_inst_clkop_o_net}]
+set_clock_uncertainty -hold 0.15 -from [get_clocks {apb_clk}] -to [get_clocks {my_soc_inst/pll0_inst_clkop_o_net}]
+
+# Asynchronous clock domain crossings:
+# - PLL 54/18 MHz synchronous domain <-> fabric-divided 9 MHz spi_clk (explicit CDC synchronizers & DP-BRAM in spi_master_top)
+# Note: my_soc_inst/pll0_inst_clkop_o_net (54 MHz) and apb_clk (18 MHz) remain synchronous to each other (rstn[7] is clocked by apb_clk).
+set_false_path -from [get_clocks {apb_clk}] -to [get_clocks {spi_clk}]
+set_false_path -from [get_clocks {spi_clk}] -to [get_clocks {apb_clk}]
+set_false_path -from [get_clocks {my_soc_inst/pll0_inst_clkop_o_net}] -to [get_clocks {spi_clk}]
+set_false_path -from [get_clocks {spi_clk}] -to [get_clocks {my_soc_inst/pll0_inst_clkop_o_net}]
+
+# Asynchronous GPIO and UART I/Os
+set_false_path -from [get_ports {uart_rx}]
+set_false_path -to [get_ports {ledn hv_drive uart_tx uart_tx_dup}]
+
+# SPI master I/O timing relative to 9 MHz spi_clk (111.111 ns period)
+set_output_delay -clock [get_clocks {spi_clk}] -max 10.0 [get_ports {adc_sen_o dac_sen_o adc_sclk_o adc_sdio_io F_sclk F_CSn F_MOSI}]
+set_output_delay -clock [get_clocks {spi_clk}] -min -2.0 [get_ports {adc_sen_o dac_sen_o adc_sclk_o adc_sdio_io F_sclk F_CSn F_MOSI}]
+set_input_delay -clock [get_clocks {spi_clk}] -max 15.0 [get_ports {adc_sdio_io F_MISO}]
+set_input_delay -clock [get_clocks {spi_clk}] -min 0.0 [get_ports {adc_sdio_io F_MISO}]
 
