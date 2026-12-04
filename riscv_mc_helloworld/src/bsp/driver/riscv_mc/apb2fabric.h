@@ -6,6 +6,7 @@
 /* The hardware implements 50 registers; each register occupies 2 bytes. */
 #define APB2FABRIC_REGISTER_WINDOW_BYTES 512U
 #define APB2FABRIC_REGISTER_COUNT 50U
+#define APB2FABRIC_RW_REGISTER_COUNT 30U
 #define APB2FABRIC_SPI_BRAM_OFFSET 512U
 #define APB2FABRIC_SPI_BRAM_BYTES 512U
 #define APB2FABRIC_SPI_BRAM_WORD_COUNT (APB2FABRIC_SPI_BRAM_BYTES / 4U)
@@ -80,6 +81,9 @@ typedef enum {
 /* Register indices are halfword slots: byte address = base + reg_index * 2. */
 apb2fabric_status_t apb2fabric_reg_read(uint16_t reg_index, uint16_t *value);
 apb2fabric_status_t apb2fabric_reg_write(uint16_t reg_index, uint16_t value);
+
+extern const uint16_t
+		apb2fabric_rw_register_indices[APB2FABRIC_RW_REGISTER_COUNT];
 
 /*
  * Tests writable registers with a temporary bit-0 change, then restores them.

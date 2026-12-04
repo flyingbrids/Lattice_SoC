@@ -13,6 +13,13 @@
 #define SPI_FLASH_PAGE_SIZE           256U
 #define SPI_FLASH_SECTOR_SIZE         4096U
 
+/* Boot images end before the independently erasable firmware-data sector. */
+#define SPI_BOOT_IMAGE_LIMIT          0x00071000UL
+#define SPI_FIRMWARE_DATA_START       SPI_BOOT_IMAGE_LIMIT
+#define SPI_FIRMWARE_DATA_SIZE        SPI_FLASH_SECTOR_SIZE
+#define SPI_FIRMWARE_DATA_END         \
+	(SPI_FIRMWARE_DATA_START + SPI_FIRMWARE_DATA_SIZE)
+
 #define SPI_FLASH_STATUS_WIP_BIT      (1U << 0)
 #define SPI_FLASH_STATUS_WEL_BIT      (1U << 1)
 

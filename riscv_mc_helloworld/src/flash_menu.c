@@ -3,19 +3,22 @@
 #include <limits.h>
 #include <stdio.h>
 
+#include "apb2fabric.h"
 #include "spi_flash.h"
 #include "utils.h"
 
-#define XMODEM_SOH                 0x01U
-#define XMODEM_EOT                 0x04U
-#define XMODEM_ACK                 0x06U
-#define XMODEM_NAK                 0x15U
-#define XMODEM_CAN                 0x18U
-#define XMODEM_CRC_REQUEST         0x43U
-#define XMODEM_PACKET_SIZE         128U
-#define XMODEM_MAX_RETRIES         10U
+#define TRANSFER_ACK               0x06U
+#define TRANSFER_NAK               0x15U
+#define TRANSFER_CAN               0x18U
 #define FLASH_READ_LINE_SIZE       16U
 #define UART_TX_POLL_LIMIT         100000U
+#define REGISTER_SNAPSHOT_VERSION  1U
+#define REGISTER_SNAPSHOT_HEADER_SIZE 8U
+#define REGISTER_SNAPSHOT_CRC_SIZE 2U
+#define REGISTER_SNAPSHOT_SIZE \
+	(REGISTER_SNAPSHOT_HEADER_SIZE + \
+			(APB2FABRIC_RW_REGISTER_COUNT * 2U) + \
+			REGISTER_SNAPSHOT_CRC_SIZE)
 /* S/P/E frames carry big-endian fields and a CRC-16/XMODEM trailer. */
 #define PAGE_TRANSFER_START        0x53U
 #define PAGE_TRANSFER_PAGE         0x50U
@@ -23,8 +26,6 @@
 #define PAGE_TRANSFER_START_TIMEOUT_MS 60000U
 #define PAGE_TRANSFER_TIMEOUT_MS   10000U
 #define PAGE_TRANSFER_PROGRESS_PAGES 64U
-
-static uint8_t flash_page_buffer[SPI_FLASH_PAGE_SIZE];
 
 static int terminal_putc_timeout(struct uart_instance *uart, char c)
 {
@@ -265,7 +266,7 @@ static int program_page_transfer(struct uart_instance *uart,
 			page_transfer_read_bytes(uart, start_payload,
 					sizeof(start_payload)) != 0) {
 		printf("Page transfer START packet timed out or was invalid.\n");
-		(void)terminal_putc_timeout(uart, (char)XMODEM_NAK);
+		(void)terminal_putc_timeout(uart, (char)TRANSFER_NAK);
 		return -1;
 	}
 
@@ -280,11 +281,13 @@ static int program_page_transfer(struct uart_instance *uart,
 			start_address >= capacity ||
 			expected_pages > (capacity - start_address) /
 					SPI_FLASH_PAGE_SIZE ||
-			start_address >= SPI_GOLD_ADDRESS ||
-			expected_pages > (SPI_GOLD_ADDRESS - start_address) /
+			start_address >= SPI_BOOT_IMAGE_LIMIT ||
+			expected_pages > (SPI_BOOT_IMAGE_LIMIT - start_address) /
 					SPI_FLASH_PAGE_SIZE) {
-		printf("Rejected page transfer start address/count or checksum.\n");
-		(void)terminal_putc_timeout(uart, (char)XMODEM_NAK);
+		printf("Rejected boot image address/count or page checksum; "
+				"boot data must stay below 0x%06lX.\n",
+				(unsigned long)SPI_BOOT_IMAGE_LIMIT);
+		(void)terminal_putc_timeout(uart, (char)TRANSFER_NAK);
 		return -1;
 	}
 
@@ -292,7 +295,7 @@ static int program_page_transfer(struct uart_instance *uart,
 			(unsigned long)expected_pages,
 			(unsigned long)start_address);
 	(void)fflush(stdout);
-	(void)terminal_putc_timeout(uart, (char)XMODEM_ACK);
+	(void)terminal_putc_timeout(uart, (char)TRANSFER_ACK);
 
 	for (;;) {
 		if (page_transfer_getc_timeout(uart, PAGE_TRANSFER_TIMEOUT_MS,
@@ -300,7 +303,7 @@ static int program_page_transfer(struct uart_instance *uart,
 			printf("Page transfer timed out after %lu of %lu pages.\n",
 					(unsigned long)received_pages,
 					(unsigned long)expected_pages);
-			(void)terminal_putc_timeout(uart, (char)XMODEM_CAN);
+			(void)terminal_putc_timeout(uart, (char)TRANSFER_CAN);
 			return -1;
 		}
 
@@ -308,7 +311,7 @@ static int program_page_transfer(struct uart_instance *uart,
 			if (page_transfer_read_bytes(uart, page_packet,
 					sizeof(page_packet)) != 0) {
 				printf("Timed out receiving page packet.\n");
-				(void)terminal_putc_timeout(uart, (char)XMODEM_CAN);
+				(void)terminal_putc_timeout(uart, (char)TRANSFER_CAN);
 				return -1;
 			}
 
@@ -326,7 +329,7 @@ static int program_page_transfer(struct uart_instance *uart,
 				printf("Rejected page %lu at 0x%06lX (checksum/order).\n",
 						(unsigned long)(received_pages + 1U),
 						(unsigned long)page_address);
-				(void)terminal_putc_timeout(uart, (char)XMODEM_NAK);
+				(void)terminal_putc_timeout(uart, (char)TRANSFER_NAK);
 				continue;
 			}
 
@@ -334,7 +337,7 @@ static int program_page_transfer(struct uart_instance *uart,
 					&page_packet[4], SPI_FLASH_PAGE_SIZE) != 0) {
 				printf("Flash write failed at 0x%06lX.\n",
 						(unsigned long)page_address);
-				(void)terminal_putc_timeout(uart, (char)XMODEM_CAN);
+				(void)terminal_putc_timeout(uart, (char)TRANSFER_CAN);
 				return -1;
 			}
 
@@ -348,7 +351,7 @@ static int program_page_transfer(struct uart_instance *uart,
 								received_pages * SPI_FLASH_PAGE_SIZE));
 				(void)fflush(stdout);
 			}
-			(void)terminal_putc_timeout(uart, (char)XMODEM_ACK);
+			(void)terminal_putc_timeout(uart, (char)TRANSFER_ACK);
 			continue;
 		}
 
@@ -356,7 +359,7 @@ static int program_page_transfer(struct uart_instance *uart,
 			if (page_transfer_read_bytes(uart, end_payload,
 					sizeof(end_payload)) != 0) {
 				printf("Timed out receiving transfer END packet.\n");
-				(void)terminal_putc_timeout(uart, (char)XMODEM_CAN);
+				(void)terminal_putc_timeout(uart, (char)TRANSFER_CAN);
 				return -1;
 			}
 
@@ -368,7 +371,7 @@ static int program_page_transfer(struct uart_instance *uart,
 					read_u32_be(end_payload) != expected_pages ||
 					received_pages != expected_pages) {
 				printf("Rejected transfer END packet or page count.\n");
-				(void)terminal_putc_timeout(uart, (char)XMODEM_NAK);
+				(void)terminal_putc_timeout(uart, (char)TRANSFER_NAK);
 				continue;
 			}
 
@@ -382,20 +385,206 @@ static int program_page_transfer(struct uart_instance *uart,
 							received_pages *
 							SPI_FLASH_PAGE_SIZE - 1U));
 			(void)fflush(stdout);
-			(void)terminal_putc_timeout(uart, (char)XMODEM_ACK);
+			(void)terminal_putc_timeout(uart, (char)TRANSFER_ACK);
 			return 0;
 		}
 
-		if (type == XMODEM_CAN) {
-			(void)terminal_putc_timeout(uart, (char)XMODEM_ACK);
+		if (type == TRANSFER_CAN) {
+			(void)terminal_putc_timeout(uart, (char)TRANSFER_ACK);
 			printf("Page transfer cancelled by the sender.\n");
 			return -1;
 		}
 
 		printf("Unknown page transfer command 0x%02X.\n", (unsigned)type);
-		(void)terminal_putc_timeout(uart, (char)XMODEM_CAN);
+		(void)terminal_putc_timeout(uart, (char)TRANSFER_CAN);
 		return -1;
 	}
+}
+
+static uint8_t reverse_bits(uint8_t value)
+{
+	value = (uint8_t)(((value & 0xF0U) >> 4) | ((value & 0x0FU) << 4));
+	value = (uint8_t)(((value & 0xCCU) >> 2) | ((value & 0x33U) << 2));
+	value = (uint8_t)(((value & 0xAAU) >> 1) | ((value & 0x55U) << 1));
+	return value;
+}
+
+static int firmware_data_sector_available(void)
+{
+	uint32_t capacity;
+
+	if (get_flash_capacity(&capacity) != 0)
+		return -1;
+	if (SPI_FIRMWARE_DATA_END > capacity) {
+		printf("Firmware data sector 0x%06lX..0x%06lX exceeds flash capacity.\n",
+				(unsigned long)SPI_FIRMWARE_DATA_START,
+				(unsigned long)(SPI_FIRMWARE_DATA_END - 1U));
+		return -1;
+	}
+
+	return 0;
+}
+
+static uint16_t register_snapshot_crc(const uint8_t *record)
+{
+	uint16_t crc = 0U;
+	uint32_t crc_length = REGISTER_SNAPSHOT_SIZE -
+			REGISTER_SNAPSHOT_CRC_SIZE;
+
+	for (uint32_t i = 0U; i < crc_length; ++i)
+		crc = transfer_crc16_update(crc, record[i]);
+
+	return crc;
+}
+
+static int read_register_snapshot(
+		uint16_t values[APB2FABRIC_RW_REGISTER_COUNT])
+{
+	uint8_t record[REGISTER_SNAPSHOT_SIZE];
+	uint32_t crc_offset = REGISTER_SNAPSHOT_SIZE -
+			REGISTER_SNAPSHOT_CRC_SIZE;
+	uint16_t expected_crc;
+	uint16_t stored_crc;
+
+	if (values == NULL || firmware_data_sector_available() != 0)
+		return -1;
+	if (spi_flash_read_data(SPI_FIRMWARE_DATA_START, record,
+			sizeof(record)) != 0) {
+		printf("Failed to read firmware data sector.\n");
+		return -1;
+	}
+	for (uint32_t i = 0U; i < sizeof(record); ++i)
+		record[i] = reverse_bits(record[i]);
+
+	if (record[0] != 'R' || record[1] != 'W' ||
+			record[2] != 'S' || record[3] != '1') {
+		printf("No saved register settings found in the data sector.\n");
+		return -1;
+	}
+	if (record[4] != REGISTER_SNAPSHOT_VERSION ||
+			record[5] != APB2FABRIC_RW_REGISTER_COUNT ||
+			record[6] != 0U || record[7] != 0U) {
+		printf("Saved register settings have an unsupported format.\n");
+		return -1;
+	}
+
+	expected_crc = register_snapshot_crc(record);
+	stored_crc = ((uint16_t)record[crc_offset] << 8) |
+			record[crc_offset + 1U];
+	if (expected_crc != stored_crc) {
+		printf("Saved register settings checksum is invalid.\n");
+		return -1;
+	}
+
+	for (uint32_t i = 0U; i < APB2FABRIC_RW_REGISTER_COUNT; ++i) {
+		uint32_t value_offset = REGISTER_SNAPSHOT_HEADER_SIZE + i * 2U;
+		values[i] = ((uint16_t)record[value_offset] << 8) |
+				record[value_offset + 1U];
+	}
+
+	return 0;
+}
+
+static void save_register_settings(struct uart_instance *uart)
+{
+	uint16_t values[APB2FABRIC_RW_REGISTER_COUNT];
+	uint16_t verified_values[APB2FABRIC_RW_REGISTER_COUNT];
+	uint8_t record[REGISTER_SNAPSHOT_SIZE];
+	char confirmation[8];
+	uint32_t crc_offset = REGISTER_SNAPSHOT_SIZE -
+			REGISTER_SNAPSHOT_CRC_SIZE;
+
+	if (firmware_data_sector_available() != 0)
+		return;
+
+	printf("Saving erases sector 0x%06lX..0x%06lX and replaces its contents.\n",
+			(unsigned long)SPI_FIRMWARE_DATA_START,
+			(unsigned long)(SPI_FIRMWARE_DATA_END - 1U));
+	if (terminal_read_line(uart, "Type y to save current settings: ",
+			confirmation, sizeof(confirmation)) != 0 ||
+			(confirmation[0] != 'y' && confirmation[0] != 'Y') ||
+			confirmation[1] != '\0') {
+		printf("Save cancelled.\n");
+		return;
+	}
+
+	for (uint32_t i = 0U; i < APB2FABRIC_RW_REGISTER_COUNT; ++i) {
+		uint16_t reg_index = apb2fabric_rw_register_indices[i];
+		if (apb2fabric_reg_read(reg_index, &values[i]) !=
+				APB2FABRIC_STATUS_OK) {
+			printf("Failed to read R/W register %u; nothing was saved.\n",
+					(unsigned)reg_index);
+			return;
+		}
+	}
+
+	record[0] = 'R';
+	record[1] = 'W';
+	record[2] = 'S';
+	record[3] = '1';
+	record[4] = REGISTER_SNAPSHOT_VERSION;
+	record[5] = APB2FABRIC_RW_REGISTER_COUNT;
+	record[6] = 0U;
+	record[7] = 0U;
+	for (uint32_t i = 0U; i < APB2FABRIC_RW_REGISTER_COUNT; ++i) {
+		uint32_t value_offset = REGISTER_SNAPSHOT_HEADER_SIZE + i * 2U;
+		record[value_offset] = (uint8_t)(values[i] >> 8);
+		record[value_offset + 1U] = (uint8_t)values[i];
+	}
+	uint16_t crc = register_snapshot_crc(record);
+	record[crc_offset] = (uint8_t)(crc >> 8);
+	record[crc_offset + 1U] = (uint8_t)crc;
+
+	if (flash_program_data_with_erase(SPI_FIRMWARE_DATA_START, record,
+			sizeof(record)) != 0) {
+		printf("Failed to save register settings.\n");
+		return;
+	}
+	if (read_register_snapshot(verified_values) != 0)
+		return;
+
+	for (uint32_t i = 0U; i < APB2FABRIC_RW_REGISTER_COUNT; ++i) {
+		if (verified_values[i] != values[i]) {
+			printf("Register settings readback mismatch at register %u.\n",
+					(unsigned)apb2fabric_rw_register_indices[i]);
+			return;
+		}
+	}
+
+	printf("Saved and read-verified %u R/W register values in flash.\n",
+			(unsigned)APB2FABRIC_RW_REGISTER_COUNT);
+}
+
+static void load_register_settings(void)
+{
+	uint16_t values[APB2FABRIC_RW_REGISTER_COUNT];
+
+	if (read_register_snapshot(values) != 0)
+		return;
+
+	for (uint32_t i = 0U; i < APB2FABRIC_RW_REGISTER_COUNT; ++i) {
+		uint16_t reg_index = apb2fabric_rw_register_indices[i];
+		if (apb2fabric_reg_write(reg_index, values[i]) !=
+				APB2FABRIC_STATUS_OK) {
+			printf("Failed to write saved value to R/W register %u.\n",
+					(unsigned)reg_index);
+			return;
+		}
+	}
+
+	for (uint32_t i = 0U; i < APB2FABRIC_RW_REGISTER_COUNT; ++i) {
+		uint16_t reg_index = apb2fabric_rw_register_indices[i];
+		uint16_t actual;
+		if (apb2fabric_reg_read(reg_index, &actual) !=
+				APB2FABRIC_STATUS_OK || actual != values[i]) {
+			printf("Failed to verify loaded R/W register %u.\n",
+					(unsigned)reg_index);
+			return;
+		}
+	}
+
+	printf("Loaded and verified %u R/W register values.\n",
+			(unsigned)APB2FABRIC_RW_REGISTER_COUNT);
 }
 
 static void flash_read_menu(struct uart_instance *uart)
@@ -434,203 +623,6 @@ static void flash_read_menu(struct uart_instance *uart)
 	}
 }
 
-static uint16_t xmodem_crc16(const uint8_t *data, uint32_t length)
-{
-	uint16_t crc = 0U;
-
-	for (uint32_t i = 0U; i < length; ++i)
-		crc = transfer_crc16_update(crc, data[i]);
-
-	return crc;
-}
-
-static int receive_xmodem_packet(struct uart_instance *uart, uint8_t *block,
-		uint8_t *payload)
-{
-	uint8_t block_complement;
-	uint8_t crc_high;
-	uint8_t crc_low;
-
-	if (terminal_getc_timeout(uart, 10000U, block) != 0 ||
-			terminal_getc_timeout(uart, 10000U, &block_complement) != 0)
-		return -1;
-	for (uint32_t i = 0U; i < XMODEM_PACKET_SIZE; ++i) {
-		if (terminal_getc_timeout(uart, 10000U, &payload[i]) != 0)
-			return -1;
-	}
-	if (terminal_getc_timeout(uart, 10000U, &crc_high) != 0 ||
-			terminal_getc_timeout(uart, 10000U, &crc_low) != 0)
-		return -1;
-
-	if ((uint8_t)(*block + block_complement) != 0xFFU ||
-			(((uint16_t)crc_high << 8) | crc_low) !=
-					xmodem_crc16(payload, XMODEM_PACKET_SIZE))
-		return -1;
-
-	return 0;
-}
-
-static int program_xmodem_file(struct uart_instance *uart, uint32_t address,
-		uint32_t length)
-{
-	uint8_t control;
-	uint8_t block;
-	uint8_t expected_block = 1U;
-	uint8_t errors = 0U;
-	uint8_t payload[XMODEM_PACKET_SIZE];
-	uint32_t received = 0U;
-	uint32_t page_fill = 0U;
-	uint32_t page_address = address;
-	int control_ready = 0;
-
-	printf("Start Tera Term XMODEM-CRC Send now\n"
-			"(128-byte blocks; File > Transfer > XMODEM > Send).\n");
-	(void)fflush(stdout);
-	for (unsigned int retry = 0U; retry < 16U; ++retry) {
-		(void)terminal_putc_timeout(uart, (char)XMODEM_CRC_REQUEST);
-		if (terminal_getc_timeout(uart, 1000U, &control) == 0) {
-			control_ready = 1;
-			break;
-		}
-	}
-	if (!control_ready) {
-		printf("XMODEM sender did not respond.\n");
-		return -1;
-	}
-
-	for (;;) {
-		if (!control_ready) {
-			if (terminal_getc_timeout(uart, 10000U, &control) != 0) {
-				(void)terminal_putc_timeout(uart, (char)XMODEM_NAK);
-				if (++errors >= XMODEM_MAX_RETRIES)
-					break;
-				continue;
-			}
-		}
-		control_ready = 0;
-
-		if (control == XMODEM_EOT) {
-			if (received != length) {
-				(void)terminal_putc_timeout(uart, (char)XMODEM_CAN);
-				(void)terminal_putc_timeout(uart, (char)XMODEM_CAN);
-				printf("Transfer ended early (%lu of %lu bytes).\n",
-						(unsigned long)received,
-						(unsigned long)length);
-				return -1;
-			}
-			if (page_fill != 0U &&
-					flash_program_data_with_erase(page_address,
-							flash_page_buffer, page_fill) != 0) {
-				printf("Flash write failed at 0x%06lX.\n",
-						(unsigned long)page_address);
-				(void)terminal_putc_timeout(uart, (char)XMODEM_CAN);
-				(void)terminal_putc_timeout(uart, (char)XMODEM_CAN);
-				return -1;
-			}
-			(void)terminal_putc_timeout(uart, (char)XMODEM_ACK);
-			printf("Transfer complete: %lu bytes programmed at 0x%06lX.\n",
-					(unsigned long)received, (unsigned long)address);
-			return 0;
-		}
-
-		if (control == XMODEM_CAN) {
-			(void)terminal_putc_timeout(uart, (char)XMODEM_ACK);
-			printf("Transfer cancelled by sender.\n");
-			return -1;
-		}
-
-		if (control != XMODEM_SOH) {
-			if (++errors >= XMODEM_MAX_RETRIES)
-				break;
-			continue;
-		}
-
-		if (receive_xmodem_packet(uart, &block, payload) != 0) {
-			(void)terminal_putc_timeout(uart, (char)XMODEM_NAK);
-			if (++errors >= XMODEM_MAX_RETRIES)
-				break;
-			continue;
-		}
-
-		if (block == (uint8_t)(expected_block - 1U)) {
-			(void)terminal_putc_timeout(uart, (char)XMODEM_ACK);
-			errors = 0U;
-			continue;
-		}
-		if (block != expected_block ||
-				received >= length) {
-			(void)terminal_putc_timeout(uart, (char)XMODEM_NAK);
-			if (++errors >= XMODEM_MAX_RETRIES)
-				break;
-			continue;
-		}
-
-		uint32_t count = length - received;
-		if (count > XMODEM_PACKET_SIZE)
-			count = XMODEM_PACKET_SIZE;
-		for (uint32_t i = 0U; i < count; ++i) {
-			flash_page_buffer[page_fill++] = payload[i];
-			if (page_fill == SPI_FLASH_PAGE_SIZE) {
-				if (flash_program_data_with_erase(page_address,
-						flash_page_buffer, page_fill) != 0) {
-					printf("Flash write failed at 0x%06lX.\n",
-							(unsigned long)page_address);
-					(void)terminal_putc_timeout(uart, (char)XMODEM_CAN);
-					(void)terminal_putc_timeout(uart, (char)XMODEM_CAN);
-					return -1;
-				}
-				page_address += SPI_FLASH_PAGE_SIZE;
-				page_fill = 0U;
-			}
-		}
-		received += count;
-		expected_block++;
-		errors = 0U;
-		(void)terminal_putc_timeout(uart, (char)XMODEM_ACK);
-	}
-
-	(void)terminal_putc_timeout(uart, (char)XMODEM_CAN);
-	(void)terminal_putc_timeout(uart, (char)XMODEM_CAN);
-	printf("XMODEM transfer failed after repeated errors.\n");
-	return -1;
-}
-
-static void flash_program_raw_menu(struct uart_instance *uart)
-{
-	uint32_t capacity;
-	uint32_t address;
-	uint32_t length;
-	char confirmation[8];
-
-	if (get_flash_capacity(&capacity) != 0)
-		return;
-	if (read_menu_value(uart, "Start address (hex, 4 KB sector-aligned): ",
-			16U, &address) != 0 ||
-			read_menu_value(uart, "File length in bytes (decimal): ", 10U,
-					&length) != 0)
-		return;
-	if (!flash_range_valid(address, length, capacity) ||
-			address >= SPI_GOLD_ADDRESS ||
-			length > SPI_GOLD_ADDRESS - address ||
-			(address % SPI_FLASH_SECTOR_SIZE) != 0U) {
-		printf("Invalid range: programming must start on a 4 KB sector\n"
-				"boundary below 0x%06lX.\n",
-				(unsigned long)SPI_GOLD_ADDRESS);
-		return;
-	}
-
-	printf("Programming erases affected 4 KB sectors. Golden image is protected.\n");
-	if (terminal_read_line(uart, "Type y to continue: ", confirmation,
-			sizeof(confirmation)) != 0 ||
-			(confirmation[0] != 'y' && confirmation[0] != 'Y') ||
-			confirmation[1] != '\0') {
-		printf("Programming cancelled.\n");
-		return;
-	}
-
-	(void)program_xmodem_file(uart, address, length);
-}
-
 static void flash_program_pages_menu(struct uart_instance *uart)
 {
 	uint32_t capacity;
@@ -639,10 +631,11 @@ static void flash_program_pages_menu(struct uart_instance *uart)
 	if (get_flash_capacity(&capacity) != 0)
 		return;
 
-	printf("The Python sender decodes Intel HEX and sends addressed 256-byte pages.\n"
-			"Data must be contiguous, begin on a 4 KB boundary, and remain below 0x%06lX.\n"
-			"Programming erases affected 4 KB sectors; the golden image is protected.\n",
-			(unsigned long)SPI_GOLD_ADDRESS);
+	printf("The Python sender decodes Intel HEX and sends addressed 256-byte boot pages.\n"
+			"Data must be contiguous, begin on a 4 KB boundary, and end before 0x%06lX.\n"
+			"Programming erases affected 4 KB sectors; data storage starts at 0x%06lX.\n",
+			(unsigned long)SPI_BOOT_IMAGE_LIMIT,
+			(unsigned long)SPI_FIRMWARE_DATA_START);
 	if (terminal_read_line(uart, "Type y to continue: ", confirmation,
 			sizeof(confirmation)) != 0 ||
 			(confirmation[0] != 'y' && confirmation[0] != 'Y') ||
@@ -668,7 +661,8 @@ void flash_menu(struct uart_instance *uart)
 		printf("\nFlash menu\n"
 				"  1) Read raw flash (hex dump)\n"
 				"  2) Program Intel HEX pages from Python sender\n"
-				"  3) Program raw binary via XMODEM-CRC\n");
+				"  3) Save current R/W register settings\n"
+				"  4) Load saved R/W register settings\n");
 		if (terminal_read_line(uart, "Select: ", choice, sizeof(choice)) != 0 ||
 				choice[1] != '\0') {
 			printf("Unknown menu option.\n");
@@ -683,7 +677,10 @@ void flash_menu(struct uart_instance *uart)
 			flash_program_pages_menu(uart);
 			break;
 		case '3':
-			flash_program_raw_menu(uart);
+			save_register_settings(uart);
+			break;
+		case '4':
+			load_register_settings();
 			break;
 		default:
 			printf("Unknown menu option.\n");
