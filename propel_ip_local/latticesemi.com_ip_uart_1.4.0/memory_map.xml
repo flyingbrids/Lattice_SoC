@@ -1,0 +1,437 @@
+<lsccip:memoryMaps xmlns:lsccip="http://www.latticesemi.com/XMLSchema/Radiant/ip">
+    <lsccip:memoryMap>
+        <lsccip:name>uart_mem_map</lsccip:name>
+		<lsccip:description>UART memory map</lsccip:description>
+		<lsccip:addressBlock>
+            <lsccip:name>UART_Registers</lsccip:name>            
+            <lsccip:baseAddress>0</lsccip:baseAddress>
+            <lsccip:range>64</lsccip:range>
+            <lsccip:width>32</lsccip:width>
+            
+            <lsccip:register>
+                <lsccip:name>THR</lsccip:name>
+                <lsccip:displayName>Transmitter_Holding_Register</lsccip:displayName>
+                <lsccip:description>Transmitter Holding Register is the interface to the Transmitter Buffer/FIFO (XMIT FIFO).</lsccip:description>
+                <lsccip:addressOffset>0x0</lsccip:addressOffset>
+                <lsccip:size>32</lsccip:size>
+                <lsccip:volatile>true</lsccip:volatile>
+                <lsccip:access>write-only</lsccip:access>
+                <lsccip:field>
+                    <lsccip:name>XMIT_FIFO</lsccip:name>
+                    <lsccip:displayName>XMIT_FIFO</lsccip:displayName>
+                    <lsccip:description>Write access to this field pushes data to XMIT FIFO</lsccip:description>
+                    <lsccip:bitOffset>0</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>0</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+                    <lsccip:bitWidth>8</lsccip:bitWidth> 
+                    <lsccip:volatile>true</lsccip:volatile>
+                    <lsccip:access>write-only</lsccip:access>
+                    <lsccip:testable testConstraint="unconstrained">false</lsccip:testable>
+                </lsccip:field>	
+            </lsccip:register>
+            <lsccip:register>
+                <lsccip:name>RBR</lsccip:name>
+                <lsccip:displayName>Receive_Buffer_Register</lsccip:displayName>
+                <lsccip:description>Receive Buffer Register is the interface to the Receiver Buffer/FIFO (RCVR FIFO).</lsccip:description>
+                <lsccip:addressOffset>0x0</lsccip:addressOffset>
+                <lsccip:size>32</lsccip:size>
+                <lsccip:volatile>true</lsccip:volatile>
+                <lsccip:access>read-only</lsccip:access>
+                <lsccip:field>
+                    <lsccip:name>RCVR_FIFO</lsccip:name>
+                    <lsccip:displayName>RCVR_FIFO</lsccip:displayName>
+                    <lsccip:description>Read access to this field pops data from RCVR FIFO</lsccip:description>
+                    <lsccip:bitOffset>0</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>0</lsccip:value>
+                            <lsccip:mask>0</lsccip:mask>
+                        </lsccip:reset>
+                    </lsccip:resets>
+                    <lsccip:bitWidth>8</lsccip:bitWidth> 
+                    <lsccip:volatile>true</lsccip:volatile>
+                    <lsccip:access>read-only</lsccip:access>
+                    <lsccip:testable testConstraint="unconstrained">false</lsccip:testable>
+                </lsccip:field>	
+            </lsccip:register>
+
+            <lsccip:register>
+                <lsccip:name>IER</lsccip:name>
+                <lsccip:displayName>Interrupt_Enable_Register</lsccip:displayName>
+                <lsccip:description>Interrupt Enable Register enables the four types of UART interrupts.</lsccip:description>
+                <lsccip:addressOffset>0x4</lsccip:addressOffset>
+                <lsccip:size>32</lsccip:size>
+                <lsccip:volatile>false</lsccip:volatile>
+                <lsccip:access>read-write</lsccip:access>
+                <lsccip:field>
+                    <lsccip:name>rda_int_en</lsccip:name>
+                    <lsccip:displayName>RDA_Interrupt_Enable</lsccip:displayName>
+                    <lsccip:description>Received Data Available Interrupt Enable. 0-> Interrupt is disabled. 1-> Interrupt is enabled.</lsccip:description>
+                    <lsccip:bitOffset>0</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>0</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+                    <lsccip:bitWidth>1</lsccip:bitWidth>
+                    <lsccip:volatile>false</lsccip:volatile>
+                    <lsccip:access>read-write</lsccip:access>
+                    <lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+                </lsccip:field>
+                <lsccip:field>
+                    <lsccip:name>thre_int_en</lsccip:name>
+                    <lsccip:displayName>THRE_Interrupt_Enable</lsccip:displayName>
+                    <lsccip:description>Transmitter Holding Register Empty Interrupt Enable. 0-> Interrupt is disabled. 1-> Interrupt is enabled.</lsccip:description>
+                    <lsccip:bitOffset>1</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>0</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+                    <lsccip:bitWidth>1</lsccip:bitWidth>
+                    <lsccip:volatile>false</lsccip:volatile>
+                    <lsccip:access>read-write</lsccip:access>
+                    <lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+                </lsccip:field>
+                <lsccip:field>
+                    <lsccip:name>rls_int_en</lsccip:name>
+                    <lsccip:displayName>RLS_Interrupt_Enable</lsccip:displayName>
+                    <lsccip:description>Receiver Line Status Interrupt Enable. 0-> Interrupt is disabled. 1-> Interrupt is enabled.</lsccip:description>
+                    <lsccip:bitOffset>2</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>0</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+                    <lsccip:bitWidth>1</lsccip:bitWidth>
+                    <lsccip:volatile>false</lsccip:volatile>
+                    <lsccip:access>read-write</lsccip:access>
+                    <lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+                </lsccip:field>
+            </lsccip:register>
+
+            <lsccip:register>
+                <lsccip:name>IIR</lsccip:name>
+                <lsccip:displayName>Interrupt_Identification_Register</lsccip:displayName>
+                <lsccip:description>Interrupt Identification Register determines the asserted interrupt based on priority.</lsccip:description>
+                <lsccip:addressOffset>0x8</lsccip:addressOffset>
+                <lsccip:size>32</lsccip:size>
+                <lsccip:volatile>true</lsccip:volatile>
+                <lsccip:access>read-only</lsccip:access>
+				<lsccip:field>
+					<lsccip:name>int_pending</lsccip:name>
+					<lsccip:displayName>Interrupt_Pending</lsccip:displayName>
+					<lsccip:description>0 -> Interrupt is pending according to int_prio and timeout_int. 1 -> No pending interrupt.</lsccip:description>
+					<lsccip:bitOffset>0</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>1</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>1</lsccip:bitWidth>
+					<lsccip:volatile>true</lsccip:volatile>
+					<lsccip:access>read-only</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">false</lsccip:testable>
+				</lsccip:field>
+				<lsccip:field>
+					<lsccip:name>int_prio</lsccip:name>
+					<lsccip:displayName>Interrupt_Priority</lsccip:displayName>
+					<lsccip:description>2'b11 -> Receiver Line Status Interrupt. 2'b10 -> Received Data Available Interrupt. 2'b01 -> Transmitter Holding Register Empty Interrupt. 2'b00 -> MODEM Status Interrupt.</lsccip:description>
+					<lsccip:bitOffset>1</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>0</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>2</lsccip:bitWidth>
+					<lsccip:volatile>true</lsccip:volatile>
+					<lsccip:access>read-only</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">false</lsccip:testable>
+				</lsccip:field>
+				<lsccip:field>
+					<lsccip:name>fifos_en</lsccip:name>
+					<lsccip:displayName>FIFOs_Enabled</lsccip:displayName>
+					<lsccip:description>FIFO mode - Fixed to logic 2'b11. Non-FIFO mode - fixed to 2'b00.</lsccip:description>
+					<lsccip:bitOffset>6</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>(3 if (FIFO) else 0)</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>2</lsccip:bitWidth>
+					<lsccip:volatile>true</lsccip:volatile>
+					<lsccip:access>read-only</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">false</lsccip:testable>
+				</lsccip:field>
+			</lsccip:register>
+            
+            <lsccip:register>
+                <lsccip:name>LCR</lsccip:name>
+                <lsccip:displayName>Line_Control_Register</lsccip:displayName>
+                <lsccip:description>Line Control Register configures character length, number stop bits and parity bit.</lsccip:description>
+                <lsccip:addressOffset>0xC</lsccip:addressOffset>
+                <lsccip:size>32</lsccip:size>
+                <lsccip:volatile>false</lsccip:volatile>
+                <lsccip:access>read-write</lsccip:access>
+				<lsccip:field>
+					<lsccip:name>char_len_sel</lsccip:name>
+					<lsccip:displayName>Character_Length_Select</lsccip:displayName>
+					<lsccip:description> 2'b00 -> 5 bits. 2'b01 -> 6 bits. 2'b10 -> 7 bits. 2'b11 -> 8 bits.</lsccip:description>
+					<lsccip:bitOffset>0</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>(LCR_DATA_BITS-5)</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>2</lsccip:bitWidth>
+					<lsccip:volatile>false</lsccip:volatile>
+					<lsccip:access>read-write</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+				</lsccip:field>
+				<lsccip:field>
+					<lsccip:name>stop_bit_ctrl</lsccip:name>
+					<lsccip:displayName>Stop Bit Control</lsccip:displayName>
+					<lsccip:description>0 -> One stop bit is generated in the transmitted data. 1 -> Two stop bits are generated.</lsccip:description>
+					<lsccip:bitOffset>2</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>(LCR_STOP_BITS-1)</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>1</lsccip:bitWidth>
+					<lsccip:volatile>false</lsccip:volatile>
+					<lsccip:access>read-write</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+				</lsccip:field>
+				<lsccip:field>
+					<lsccip:name>parity_en</lsccip:name>
+					<lsccip:displayName>Parity_Enable</lsccip:displayName>
+					<lsccip:description>Parity Enable. 0-> Parity generation and checking is disabled. 1-> Parity generation and checking is enabled.</lsccip:description>
+					<lsccip:bitOffset>3</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>(LCR_PARITY_ENABLE)</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>1</lsccip:bitWidth>
+					<lsccip:volatile>false</lsccip:volatile>
+					<lsccip:access>read-write</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+				</lsccip:field>
+				<lsccip:field>
+					<lsccip:name>even_parity_sel</lsccip:name>
+					<lsccip:displayName>Even_Parity_select</lsccip:displayName>
+					<lsccip:description>Even Parity Select. 0 -> Odd parity. 1 -> Even Parity.</lsccip:description>
+					<lsccip:bitOffset>4</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>(0 if (LCR_PARITY_ODD) else 1)</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>1</lsccip:bitWidth>
+					<lsccip:volatile>false</lsccip:volatile>
+					<lsccip:access>read-write</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+				</lsccip:field>
+				<lsccip:field>
+					<lsccip:name>stick_parity_en</lsccip:name>
+					<lsccip:displayName>Stick_Parity_Enable</lsccip:displayName>
+					<lsccip:description>Stick Parity Enable. 0 -> Stick parity is disabled. 1 -> Stick parity is enabled.</lsccip:description>
+					<lsccip:bitOffset>5</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>(LCR_PARITY_STICK)</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>1</lsccip:bitWidth>
+					<lsccip:volatile>false</lsccip:volatile>
+					<lsccip:access>read-write</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+				</lsccip:field>
+				<lsccip:field>
+					<lsccip:name>break_ctrl_en</lsccip:name>
+					<lsccip:displayName>Break_Control_Enable</lsccip:displayName>
+					<lsccip:description>Break Control Enable. 0 -> Break control is disabled. 1 -> Break control is enabled.</lsccip:description>
+					<lsccip:bitOffset>6</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>0</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>1</lsccip:bitWidth>
+					<lsccip:volatile>false</lsccip:volatile>
+					<lsccip:access>read-write</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+				</lsccip:field>
+			</lsccip:register>
+            
+			<lsccip:register>
+                <lsccip:name>LSR</lsccip:name>
+                <lsccip:displayName>Line_Status_Register</lsccip:displayName>
+                <lsccip:description>Line Status Register</lsccip:description>
+                <lsccip:addressOffset>0x14</lsccip:addressOffset>
+                <lsccip:size>32</lsccip:size>
+                <lsccip:volatile>true</lsccip:volatile>
+                <lsccip:access>read-only</lsccip:access>
+				<lsccip:field>
+					<lsccip:name>data_rdy</lsccip:name>
+					<lsccip:displayName>Data_Ready</lsccip:displayName>
+					<lsccip:description>Data Ready Indicator asserts when RCVR FIFO has data.</lsccip:description>
+					<lsccip:bitOffset>0</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>0</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>1</lsccip:bitWidth>
+					<lsccip:volatile>true</lsccip:volatile>
+					<lsccip:access>read-only</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+				</lsccip:field>
+				<lsccip:field>
+					<lsccip:name>overrun_err</lsccip:name>
+					<lsccip:displayName>Overrun_Error</lsccip:displayName>
+					<lsccip:description>Overrun Error Indicator asserts when RCVR FIFO is full and the next character has been fully received.</lsccip:description>
+					<lsccip:bitOffset>1</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>0</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>1</lsccip:bitWidth>
+					<lsccip:volatile>true</lsccip:volatile>
+					<lsccip:access>read-only</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+				</lsccip:field>
+				<lsccip:field>
+					<lsccip:name>parity_err</lsccip:name>
+					<lsccip:displayName>Parity_Error</lsccip:displayName>
+					<lsccip:description>Parity Error Indicator asserts when parity error occurs.</lsccip:description>
+					<lsccip:bitOffset>2</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>0</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>1</lsccip:bitWidth>
+					<lsccip:volatile>true</lsccip:volatile>
+					<lsccip:access>read-only</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+				</lsccip:field>
+				<lsccip:field>
+					<lsccip:name>framing_err</lsccip:name>
+					<lsccip:displayName>Framing_Error</lsccip:displayName>
+					<lsccip:description>Framing Error Indicator asserts when received data does not have a valid stop bit.</lsccip:description>
+					<lsccip:bitOffset>3</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>0</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>1</lsccip:bitWidth>
+					<lsccip:volatile>true</lsccip:volatile>
+					<lsccip:access>read-only</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+				</lsccip:field>
+				<lsccip:field>
+					<lsccip:name>break_cond</lsccip:name>
+					<lsccip:displayName>Break_Condition</lsccip:displayName>
+					<lsccip:description>Break condition indicator asserts when rxd_i is held low for longer than full RX time.</lsccip:description>
+					<lsccip:bitOffset>4</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>0</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>1</lsccip:bitWidth>
+					<lsccip:volatile>true</lsccip:volatile>
+					<lsccip:access>read-only</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+				</lsccip:field>
+				<lsccip:field>
+					<lsccip:name>thr_empty</lsccip:name>
+					<lsccip:displayName>THR_Empty</lsccip:displayName>
+					<lsccip:description>THR Empty bit asserts when XMIT FIFO is empty.</lsccip:description>
+					<lsccip:bitOffset>5</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>1</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>1</lsccip:bitWidth>
+					<lsccip:volatile>true</lsccip:volatile>
+					<lsccip:access>read-only</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+				</lsccip:field>
+				<lsccip:field>
+					<lsccip:name>xmitr_empty</lsccip:name>
+					<lsccip:displayName>Transmitter_Empty</lsccip:displayName>
+					<lsccip:description>Transmitter Empty bit asserts when both XMIT FIFO and Transmitter Shift Register are empty.</lsccip:description>
+					<lsccip:bitOffset>6</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>1</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>1</lsccip:bitWidth>
+					<lsccip:volatile>true</lsccip:volatile>
+					<lsccip:access>read-only</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+				</lsccip:field>
+			</lsccip:register>
+            
+			<lsccip:register>
+                <lsccip:name>DLAB_LSB</lsccip:name>
+                <lsccip:displayName>Divisor_Latch_Register_LSB</lsccip:displayName>
+                <lsccip:description>Divisor Latch Register LSB</lsccip:description>
+                <lsccip:addressOffset>0x20</lsccip:addressOffset>
+                <lsccip:size>32</lsccip:size>
+                <lsccip:volatile>false</lsccip:volatile>
+                <lsccip:access>read-write</lsccip:access>
+				<lsccip:field>
+					<lsccip:name>divisor_lsb</lsccip:name>
+					<lsccip:displayName>Divisor_Value_LSB</lsccip:displayName>
+					<lsccip:description>The lower byte of the Divisor Latch Register.</lsccip:description>
+					<lsccip:bitOffset>0</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>(CLK_DIVISOR % 256)</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>8</lsccip:bitWidth>
+					<lsccip:volatile>false</lsccip:volatile>
+					<lsccip:access>read-write</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+				</lsccip:field>
+			</lsccip:register>
+            
+			<lsccip:register>
+                <lsccip:name>DLAB_MSB</lsccip:name>
+                <lsccip:displayName>Divisor_Latch_Register_MSB</lsccip:displayName>
+                <lsccip:description>Divisor Latch Register MSB</lsccip:description>
+                <lsccip:addressOffset>0x24</lsccip:addressOffset>
+                <lsccip:size>32</lsccip:size>
+                <lsccip:volatile>true</lsccip:volatile>
+                <lsccip:access>read-write</lsccip:access>
+				<lsccip:field>
+					<lsccip:name>divisor_msb</lsccip:name>
+					<lsccip:displayName>Divisor_Value_MSB</lsccip:displayName>
+					<lsccip:description>The upper byte of the Divisor Latch Register.</lsccip:description>
+					<lsccip:bitOffset>0</lsccip:bitOffset>
+                    <lsccip:resets>
+                        <lsccip:reset>
+                            <lsccip:value>(CLK_DIVISOR // 256)</lsccip:value>
+                        </lsccip:reset>
+                    </lsccip:resets>
+					<lsccip:bitWidth>8</lsccip:bitWidth>
+					<lsccip:volatile>true</lsccip:volatile>
+					<lsccip:access>read-write</lsccip:access>
+					<lsccip:testable testConstraint="unconstrained">true</lsccip:testable>
+				</lsccip:field>
+			</lsccip:register>
+        </lsccip:addressBlock>
+    </lsccip:memoryMap>    
+</lsccip:memoryMaps>

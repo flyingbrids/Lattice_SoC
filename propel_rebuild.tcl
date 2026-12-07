@@ -13,14 +13,22 @@ if {[info exists ::env(PROPEL_HOME)] && $::env(PROPEL_HOME) ne ""} {
     set propelRegenLsccBase [file normalize [file join [file dirname [lindex $propel_executable 0]] .. .. .. ..]]
 }
 
-set custom_ip_dir [file join $project_root propel_ip_local rapiscan_ip_APB_register_1.0.3]
+set local_ip_root [file join $project_root propel_ip_local]
+set gpio_ip_dir [file join $local_ip_root latticesemi.com_ip_gpio_1.8.0]
+set uart_ip_dir [file join $local_ip_root latticesemi.com_ip_uart_1.4.0]
+set ahbl_ip_dir [file join $local_ip_root latticesemi.com_module_ahb_lite_interconnect_1.4.0]
+set ahbl2apb_ip_dir [file join $local_ip_root latticesemi.com_module_ahb_lite_to_apb_bridge_1.2.0]
+set apb_ip_dir [file join $local_ip_root latticesemi.com_module_apb_interconnect_1.3.0]
+set custom_ip_dir [file join $local_ip_root rapiscan_ip_APB_register_1.0.3]
 set firmware_mem [file normalize [file join $project_root riscv_mc_helloworld build riscv_mc_helloworld.mem]]
 set generated_project_dir [file join $targetDir $projectName]
 set generation_marker [file join $generated_project_dir .generated_by_propel_rebuild]
 set generation_started_marker [file join $generated_project_dir .propel_rebuild_in_progress]
 
-if {![file isdirectory $custom_ip_dir]} {
-    error "Required local Propel IP package not found: $custom_ip_dir"
+foreach ip_dir [list $gpio_ip_dir $uart_ip_dir $ahbl_ip_dir $ahbl2apb_ip_dir $apb_ip_dir $custom_ip_dir] {
+    if {![file isdirectory $ip_dir]} {
+        error "Required local Propel IP package not found: $ip_dir"
+    }
 }
 if {![file isfile $firmware_mem]} {
     error "SDK firmware memory image not found. Run the SDK Makefile first: $firmware_mem"
@@ -57,15 +65,15 @@ sbp_delete "$projectName/rstn_i" -type port
 
 
 sbp_config_ip -vlnv {latticesemi.com:ip:cpu0:2.8.0}  -meta_vlnv {latticesemi.com:ip:riscv_mc:2.8.0} -cfg_value {DEBUG_ENABLE: true,  SOFT_JTAG: false,  JTAG_CHANNEL_EXTEND: false,  PIC_ENABLE: false,  TIMER_ENABLE: false}
-sbp_config_ip -vlnv {latticesemi.com:ip:gpio0:1.8.0}  -meta_vlnv {latticesemi.com:ip:gpio:1.8.0} -cfg_value {IO_LINES_COUNT: 2,  EXTERNAL_BUF: false,  OUT_RESET_VAL_INPUT: 0,  DIRECTION_DEF_VAL_INPUT: 3,  IF_USER_INTF: APB}
+sbp_config_ip -vlnv {latticesemi.com:ip:gpio0:1.8.0}  -meta_loc $gpio_ip_dir -cfg_value {IO_LINES_COUNT: 2,  EXTERNAL_BUF: false,  OUT_RESET_VAL_INPUT: 0,  DIRECTION_DEF_VAL_INPUT: 3,  IF_USER_INTF: APB}
 set firmware_mem_config [format \
     {INTERFACE: AHBL, ADDR_DEPTH: 8192, MEMORY_TYPE: LRAM, PORT_COUNT: 2, INIT_MEM: true, INIT_CHK: hex, INIT_FILE_IN: %s, REGMODE_S0: true, REGMODE_S1: true} \
     [string map {\\ /} [file join riscv_mc_helloworld build riscv_mc_helloworld.mem]]]
 sbp_config_ip -vlnv {latticesemi.com:ip:system0:2.4.0} -meta_vlnv {latticesemi.com:ip:system_memory:2.4.0} -cfg_value $firmware_mem_config
-sbp_config_ip -vlnv {latticesemi.com:ip:uart0:1.4.0}  -meta_vlnv {latticesemi.com:ip:uart:1.4.0} -cfg_value {SYS_CLOCK_FREQ: 18.0}
-sbp_config_ip -vlnv {latticesemi.com:module:ahbl0:1.4.0}  -meta_vlnv {latticesemi.com:module:ahb_lite_interconnect:1.4.0} -cfg_value {TOTAL_MASTER_CNT: 1,  TOTAL_SLAVE_CNT: 2}
-sbp_config_ip -vlnv {latticesemi.com:module:ahbl2apb0:1.2.0}  -meta_vlnv {latticesemi.com:module:ahb_lite_to_apb_bridge:1.2.0} -cfg_value {APB_CLK_EN: true}
-sbp_config_ip -vlnv {latticesemi.com:module:apb0:1.3.0}  -meta_vlnv {latticesemi.com:module:apb_interconnect:1.3.0} -cfg_value {TOTAL_MASTER_CNT: 1,  TOTAL_SLAVE_CNT: 3}
+sbp_config_ip -vlnv {latticesemi.com:ip:uart0:1.4.0}  -meta_loc $uart_ip_dir -cfg_value {SYS_CLOCK_FREQ: 18.0}
+sbp_config_ip -vlnv {latticesemi.com:module:ahbl0:1.4.0}  -meta_loc $ahbl_ip_dir -cfg_value {TOTAL_MASTER_CNT: 1,  TOTAL_SLAVE_CNT: 2}
+sbp_config_ip -vlnv {latticesemi.com:module:ahbl2apb0:1.2.0}  -meta_loc $ahbl2apb_ip_dir -cfg_value {APB_CLK_EN: true}
+sbp_config_ip -vlnv {latticesemi.com:module:apb0:1.3.0}  -meta_loc $apb_ip_dir -cfg_value {TOTAL_MASTER_CNT: 1,  TOTAL_SLAVE_CNT: 3}
 sbp_config_ip -vlnv {latticesemi.com:module:pll0:1.9.1}  -meta_vlnv {latticesemi.com:module:pll:1.9.1} -cfg_value {gui_refclk_freq: 18.0,  gui_fbk_mode: INTCLKOP,  gui_clk_op_freq: 54.0,  gui_clk_os_en: true,  gui_clk_os_freq: 18.0,  gui_en_refclk_pin: true,  gui_refclk_io_type: LVCMOS18H,  gui_en_pll_reset: false,  gui_pll_lock_sticky: true}
 sbp_config_ip -vlnv {rapiscan:ip:APB2Fabric:1.0.3} -meta_loc $custom_ip_dir -cfg_value {}
 

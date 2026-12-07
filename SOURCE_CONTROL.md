@@ -2,7 +2,7 @@
 
 The checked-in Tcl first builds `riscv_mc_helloworld` with the Propel SDK Makefile, then recreates the Propel design with that firmware loaded into `system0`, and finally runs Radiant through bitstream generation. Keep `.gitignore`, `.socproject`, this document, `build_all.tcl`, both tool scripts, `my_soc.rdf`, `my_soc1.sty`, `my_soc/my_soc_Top.v`, the sources and constraints referenced under `source/`, the custom IP package under `propel_ip_local/`, and the SDK project metadata and source under `riscv_mc_helloworld/`. Do not check in `.sbx` files, the SDK `Debug/` or `build/` output, or generated Radiant `impl_1/` and Propel `my_soc/lib/` outputs.
 
-The script uses the Lattice IP catalog versions named in `propel_rebuild.tcl`; make sure those IPs are available in the installed Propel Builder. The project's custom APB-register package is included under `propel_ip_local/`.
+The script uses the built-in `riscv_mc`, `system_memory`, and `pll` IPs shipped with Propel Builder (`2025.1`), while all catalog/custom IPs (`gpio`, `uart`, `ahb_lite_interconnect`, `ahb_lite_to_apb_bridge`, `apb_interconnect`, and `APB_register`) are vendored under `propel_ip_local/` and referenced via `-meta_loc` in `propel_rebuild.tcl` so builds do not depend on `PropelIPLocal`.
 
 ## Run the build
 
