@@ -1,4 +1,4 @@
-<Project Date="2026-11-30" ModBy="Analyzer" Name="C:/Project/Lattice_SoC/source/impl_1/my_soc.rvs">
+<Project Date="2026-12-09" ModBy="Analyzer" Name="C:/Project/Lattice_SoC/source/impl_1/my_soc.rvs">
  <Core Name="my_soc_Top_LA0">
   <Setting>
    <Capture NumTrigsCap="1" SamplesPerTrig="256"/>

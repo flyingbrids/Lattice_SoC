@@ -5,7 +5,7 @@ set device "LIFCL-17-7MG121I"
 set performance "7_High-Performance_1.0V"
 
 set source_files [list \
-    [file join $builder_design_dir lib latticesemi.com ip gpio0 1.8.0 gpio0.ipx] \
+    [file join $builder_design_dir lib latticesemi.com ip gpio0 1.8.1 gpio0.ipx] \
     [file join $project_root my_soc my_soc_Top.v] \
     [file join $builder_design_dir lib latticesemi.com module ahbl2apb0 1.2.0 ahbl2apb0.ipx] \
     [file join $builder_design_dir lib latticesemi.com ip cpu0 2.8.0 cpu0.ipx] \
